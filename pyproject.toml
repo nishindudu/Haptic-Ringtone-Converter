@@ -1,0 +1,16 @@
+[project]
+name = "haptic-ringtone-converter"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Nishin Santhosh", email = "nishindudu@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "librosa>=1.0.1",
+    "numpy>=2.5.5",
+]
+
+[tool.uv]
+package = false
