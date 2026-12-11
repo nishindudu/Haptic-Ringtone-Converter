@@ -11,8 +11,9 @@ Mode = Literal['normal', 'beats_only', 'no_beats']
 parser = argparse.ArgumentParser()
 
 parser.add_argument('input')
-parser.add_argument('-o', '--output', default="output.hr.txt", help="Set output file")
-parser.add_argument('-m', '--mode', choices=get_args(Mode), default='beats_only', help="Set conversion mode")
+parser.add_argument('-o', '--output', default="output.hr.txt", help="Set output file.")
+parser.add_argument('-m', '--mode', choices=get_args(Mode), default='beats_only', help="Set conversion mode.")
+parser.add_argument('-s', '--strength', type=float, default=5, help="Set strength of vibrations. Defaults to 5.")
 args = parser.parse_args()
 
 
@@ -31,6 +32,9 @@ class Audio:
         self.beats = beats_timestamps
         return beats_timestamps
 
+    def map_values(self, val, in_min, in_max, out_min, out_max):
+        return out_min + ((val - in_min) / (in_max - in_min)) * (out_max - out_min)
+
     def convert_to_durations_beats(self):
         durations = []
         strength = []
@@ -45,15 +49,37 @@ class Audio:
                 strength.append(255)
         return durations, strength
 
-    def convert_to_intensity(self, window_ms=50):
-        pass
+    def convert_to_intensity(self, window_ms=150):
+        sample_window = max(1, round(self.sr * window_ms / 1000))
+        duration = []
+        intensity = []
+
+        for i in range(0, len(self.y), sample_window):
+            part = self.y[i:i + sample_window]
+            if len(part) == 0:
+                continue
+
+            duration.append(max(1, round(len(part) / self.sr * 100)))
+            intensity.append(float(np.sqrt(np.mean(part ** 2))))
+
+        mapped_intensity = []
+        for i in intensity:
+            mapped = self.map_values(i * args.strength, 0, 1, 0, 255)
+            if mapped < 13:
+                mapped = 0
+            if mapped > 255:
+                mapped = 255
+            mapped = int(round(mapped))
+            mapped_intensity.append(mapped)
+
+        return duration, mapped_intensity
     
 
     def convert(self, mode: Mode):
         handlers = {
             'normal': None,
             'beats_only': self.convert_to_durations_beats,
-            'no_beats': None,
+            'no_beats': self.convert_to_intensity,
         }
 
         try:
